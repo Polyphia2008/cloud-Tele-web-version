@@ -1,0 +1,34 @@
+services:
+  telecloud:
+    image: ghcr.io/dabeecao/telecloud-go:3.9.2
+    container_name: telecloud-backend
+    restart: unless-stopped
+    user: "65532:65532"
+    environment:
+      - PORT=8091
+      - DATABASE_PATH=/app/data/database.db
+      - THUMBS_DIR=/app/data/thumbs
+      - TEMP_DIR=/app/data/temp
+      - FFMPEG_PATH=/usr/bin/ffmpeg
+      - YTDLP_PATH=/usr/local/bin/yt-dlp
+      - TORRENT_PATH=/usr/bin/aria2c
+    volumes:
+      # chạy trước: mkdir -p data && sudo chmod 777 data
+      - ./data:/app/data
+    # Không công khai backend ra ngoài; chỉ web UI truy cập qua mạng nội bộ.
+    expose:
+      - "8091"
+
+  web:
+    build:
+      context: .
+      args:
+        BACKEND_URL: http://telecloud:8091
+    container_name: telecloud-web
+    restart: unless-stopped
+    environment:
+      - BACKEND_URL=http://telecloud:8091
+    depends_on:
+      - telecloud
+    ports:
+      - "3000:3000"
